@@ -33,11 +33,11 @@ This repository contains a CPU implementation of the CAKE algorithm for constant
 ## CAKE Matrix Multiplication
 
 <a name=cake.CBS></a>
-## Constant-bandwidth Shape Blocks
+### Constant-bandwidth Shape Blocks
 
 
 <a name=cake.Block></a>
-## CPU Cache Block Sizing
+### CPU Cache Block Sizing
 
 Assume there are 3 components in the CBS block X, Y, and Z and we want to reuse one of the components in local memory during CBS computation. The reused component may be weight, data, or result depending on the location of the current working CBS block in the K-snake schedule. Assume the cache is an LRU cache with size S. Then, we must size our CBS block such that 
 					2(X + Y + Z) ≤  S. 
