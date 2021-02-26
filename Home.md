@@ -23,7 +23,7 @@ This repository contains a CPU implementation of the CAKE algorithm for constant
 ## Goto-BLAS Matrix Multiplication
 
 <p align = "center">
-<img  src="https://github.com/vnatesh/CAKE_on_CPU/blob/main/images/goto.png" width="200">
+<img  src="https://github.com/vnatesh/CAKE_on_CPU/blob/main/images/goto.png" width="300">
 </p>
 
 
