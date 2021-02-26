@@ -9,8 +9,8 @@ Welcome to the CAKE_on_CPU wiki!
 5. [Usage](#usage)
     1. [C/C++ Library](#usage.C)
     2. [PyTorch Library](#usage.PyTorch)
+6. [References](#ref)
 
-# Constant-bandwidth Shape Matrix Multiplication Simulator Wiki
 
 
 <a name=overview></a>
@@ -29,12 +29,22 @@ This repository contains a CPU implementation of the CAKE algorithm for constant
 
 
 
-
-
-
 <a name=cake></a>
-## CAKE Scheme
-A matrix multiplication computation and block partitioning corresponds to the consumption of a rectangular layer cake. A layer-cake (MM computation) is cut into **sections**, each section is divided into **chunks** which are one layer per y-axis. Each chuck is divided into **slices** along the z-axis, and each slice is separated into **pieces** along the x-axis. This cutting scheme corresponds to a partitioning tree. Completing a MM computation is thought of as consuming the cake. We consume the cake bottom-up following a depth-first ordering on the partitioning tree. Minimizing the number of knife cuts corresponds to reducing the off-chip IO. Chunks are separated into pieces which are each given to a person (processing array) to eat.
+## CAKE Matrix Multiplication
+
+<a name=cake.CBS></a>
+## Constant-bandwidth Shape Blocks
+
+
+<a name=cake.Block></a>
+## CPU Cache Block Sizing
+
+Assume there are 3 components in the CBS block X, Y, and Z and we want to reuse one of the components in local memory during CBS computation. The reused component may be weight, data, or result depending on the location of the current working CBS block in the K-snake schedule. Assume the cache is an LRU cache with size S. Then, we must size our CBS block such that 
+					2(X + Y + Z) ≤  S. 
+The reason for the factor of 2 is as follows. Assume we are currently working on CBS block i and want to reuse component X[i]. When the next CBS components Y[i+1]  and Z[i+1] are first addressed, the cache entries that address them should replace those that were used for the Y[i] and Z[i]. However, upon completion of CBS block i, some of the cache entries related to X[i] will be the least recently used and will be replaced by components Y[i+1]  and Z[i+1] of block i+1. The factor of 2 allows entries for Y[i] and Z[i] to coexist with entries for X[i], Y[i+1], and Z[i+1]. By the time components Y[i+2] and Z[i+2] of block i+2 are first addressed, the entries for Y[i] and Z[i] will be the least recently used and therefore replaced
+
+
+
 
 
 <a name=block></a>
@@ -169,43 +179,7 @@ With partial cycling, the required on-chip bandwidth is a sum of the required of
 </pre>
 
 
-<a name=ob_placement></a>
-## Operation Block Placement and Accumulation
-Each CBS block is a 3D collection of OBs that is sized exactly to the simulator's architecture. Each CBS block has a direct mapping of all its nested OBs onto physical pods. Suppose there is a fixed number of processing arrays organized as pods and we want to map OBs within a CBS block to these pods. A mapping of every OB within a CBS block onto pods is called a **placement**. A placement is selected in order to minimize partial result movement and maximize partial reuse by placing OBs that share the same K value in the same physical region.
 
-The AB tree is used to accumulate partial results. Depending on the architecture configuration, partial results will be spread across multiple pods. Our placement algorithm and schedule for accumulation minimizes the number of levels that a partial results traverses in the AB tree.
-
-
-<a name=ob_placement.pa></a>
-### Placement Algorithm
-The CBS block is sized to hardware with Sx*Sy processing elements that are connected via an H-tree. The H-tree leafs contain s x s elementary pods and each interior node contains an AB. A CBS block is a 3D collection (M_cbs/M_ob) x (N_cbs/N_ob) x (K_cbs/K_ob) operation blocks. Every OB within a CBS block must be placed on a different pod for computation. Each pod and AB in the architecture is assigned a label based on its location in the bread-first order of the H-tree (Eytzinger's Method). This allows for simple indexing and computation of ancestor nodes.
-
-The placement algorithm is as follows. Sweep the CBS block in the k-first order and place each OB on a pod according to the depth-first order of the H-tree. A k-first ordering of OBs within a CBS block is used to assign every OB to a pod in ascending pod label order, e.g., the first OB in the k-first ordering is assigned to the pod with the lowest ID, the second OB is assigned to the pod with the second lowest ID and so on. 
-
-
-<a name=ob_placement.aa></a>
-### Accumulation Algorithm
-The operation block placement algorithm minimizes the number of hops to the lowest common ancestor for the OBs sharing partial results since the OBs will be assigned to sequential pods in the binary tree ordering. In order to accumulate intra-pod, a sequence of hops for the partial results is calculated using addresses set by the OB placement. For a given OB (piece) within a slice, compute the pairwise lowest common ancestor (LCA) AB with all other OBs in the slice. These ABs form the accumulation path for the OB's results. 
-
-If OBs within a slice are placed on pods with different parent ABs, the OBs within each pod are first locally accumulated in parallel. Since results are accumulated across an entire chunk and the order of accumulation does not effect the completed result, the results are kept within the pod until a chunk is complete. This reduces congestion on the network. When the chunk is complete, the local AB sends its result to its parent AB. This continues until the partial results are sent to the LCA AB. OBs may be accumulated at several AB levels in sequence before finally being accumulated at the LCA AB (root AB). The sequence of AB communication is called AB chaining. The packet header contains the chain of ABs where the payload is accumulated.
-
-<a name =ob_placement.sim_a> </a>
-### Simulator Accumulation
-The accumulation tree used in the simulator is designed to reduced the steady state communication overhead. The accumulation algorithm described in the previous section works with a general tree accumulation structure. The simulator uses a H-tree with ABs at every node.
-
-Given a 2x2 elementary pod and Sx x Sy processing arrays, assume that a single tile multiplication and accumulation can occur in 1 clock cycles. Assume that an H-tree is connected to all processing arrays and a single lane can move one packet per cycle. A pair of nodes in the H-tree may be connected by multiple-lane branches. OBs are placed in a k-first order and assigned ABs according to an in-order traversal of the AB tree.
-
-The accumulation tree's performance varies depending on its structure and node design. We look at 2 extreme cases for the h-tree accumulation structure. The first is that each branch is a single lane which processes and send on packet per clock cycle. The other cases is that the H-tree is a FAT tree i.e. each branch is multiple lanes wide allowing multiple packets to traverse the branch every clock cycle. Along with the tree structure cases, there are 2 accumulation options for the tree. The first is that there is an AB present at every node of the H-tree. The second option is that there is one AB at the central root node of the H-tree. 
-
-The worst case communication occurs when every OB in the CBS block is part of the same piece. Every partial result must fully traverse the tree in order to be accumulated. The communication overhead in the worst case differs depending on the H-tree structure.
-
-If the H-tree has a single lane on each branch and an AB present at every node, each partial result must pass through lg(n) ABs on the H-tree in order to be fully accumulated. This happens in parallel across all lg(n) levels of the H-tree. Thus, the communication overhead is lg(n) cycles. At steady state, the root AB computes a result tile accumulation every cycle, thereby requires 1 cycle of communication overhead.
-
-If the H-tree has a single-lane on each branch and an AB is present at only the central node, each partial result must traverse all lg(n) levels of the h-tree through a single lane to the central root AB. Each root node can receive packets from both children in parallel, but because there is a single lane, each child of the central root node must wait for n/2 partial results to arrive in sequence. This results in communication over head of lg(n) n/2 cycles. At steady state, the central node AB completes a result tile accumulation every n/2 cycles, giving a communication overhead of n/2 cycles.
-
-If the H-tree is a FAT tree and an AB is present only at the central node, each partial result must traverse all log(n) levels of the h-tree. Since we have a FAT tree, the bandwidth at each level i is 2^{i-1} packets/cycle and multiple partial results can be transmitted in parallel at every level, e.g., the central root branches each have a bw of n/2 packets/cycle. Each partial result can complete a hop in a single clock cycle. This gives a steady state communication overhead of 1 cycle.
-
-By combining result packets at every level, an AB tree with intermediate ABs is able significantly reduce the number of packets that must reach the higher levels. Less total packets reduces the time required for communication and increases system throughput. In order to keep the steady state communication time low when we use a single central root AB, we must increase the H-tree bandwidth by using a structure such as a FAT tree. The central AB becomes a bottleneck in cases where the CBS block contains OBs from multiple pieces because the central AB must keep track of multiple separate results. This is issue does not occur when there are ABs at different levels since the highest level intermediate AB can function as the root node for its children's independent accumulation.
 
 <a name=installation></a>
 ## Installation
@@ -280,21 +254,11 @@ SA compute cycles = 4096
 ```
 The simulator output includes the total number of cycles in the simulation, the number of packets corresponding to tiles in the input matrices, and the number of cycles each compute engine is processing a tile multiplication.
 
-<a name=programming_guide></a>
-## Programming Guide
 
-### Off-chip Memory
-In the simulator implementation, the off-chip memory consists of a sending and receiving thread. The sending thread sends a CBS blocks from a MM block in order based on a schedule. Each CBS block has a weight and data component that is sent to the on-chip memory by the sending thread. The receiving thread receives completed result packets from on-chip memory and stores them based on the destination address in the packet header.
 
-### On-chip Memory
-Similar to the off-chip memory, the on-chip memory is made up of a sending and receiving thread. The receiving thread loads a CBS block from off-chip into the on-chip memory. When the CBS block has been fully received, the thread will partition the CBS block into OBs and assign them to pods. The weight and data component of each OB is further partitioned into packets which are sent to its assigned compute engine using the pod network.
 
-The receiving thread receives completed results and stores them based on the destination in their packet header. Results are buffered in on-chip memory until an entire CBS block has been completed. The buffered CBS block result is then sent to off-chip memory.
+<a name=ref></a>
+## References
 
-### Staging Buffer
-The SB consists of a single thread that receives pairs of packets to be multiplied from on-chip memory and sends the pair of packets to a systolic array once both have been buffered.
-
-### Processing Array
-
-### Accumulation Buffer
-Each AB module consists of a thread that receives and combines packets from its children every cycle. Every cycle an AB can receive a packet from each of its children and send a accumulated packet to its parent AB or on-chip memory. Depending on the ABs location in the tree it may accumulate packets across multiple cycles, or pass it on after receiving and accumulating two packets. Packets for combined results are generated by translating the header of the two merged results, since the routing information is contained in the incoming packet headers.
+[1] Tyler Michael Smith. Theory and Practice of Classical Matrix-Matrix Multiplication for Hierarchical Memory Architectures. UT Austin PhD Thesis, 2017
+[2] Kazushige Goto and Robert A. van de Geijn. 2008. Anatomy of high-performance matrix multiplication. ACM Trans. Math. Softw. 34, 3, Article 12 (May 2008), 25 pages. DOI:https://doi.org/10.1145/1356052.1356053
