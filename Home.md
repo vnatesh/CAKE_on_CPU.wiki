@@ -1,8 +1,5 @@
 Welcome to the CAKE_on_CPU wiki!
 
-
-This repository contains an implementation of the CAKE algorithm for constant-bandwidth matrix-matrix multiplication (MMM) on CPUs. 
-
 1. [Overview](#overview)
 2. [Goto-BLAS Matrix Multiplication](#Goto)
 3. [CAKE Matrix Multiplication](#cake)
@@ -12,52 +9,28 @@ This repository contains an implementation of the CAKE algorithm for constant-ba
 5. [Usage](#usage)
     1. [C/C++ Library](#usage.C)
     2. [PyTorch Library](#usage.PyTorch)
-10. [Programming Guide](#programming_guide)
-
-3. [Block Framework](#block)
-    1. [Block Shaping](#shaping)
-    2. [Block Partitioning](#partitioning)
-    3. [Block Scheduling](#schedule)
-5. [Hardware Modules](#modules)
-    1. [Packet Communication](#packet)
-    2. [Off-chip Memory](#modules.OFM)
-
 
 # Constant-bandwidth Shape Matrix Multiplication Simulator Wiki
 
 
 <a name=overview></a>
 ## Overview
-The Constant-bandwidth Shape (CBS) Matrix Multiplication simulator simulates matrix multiplication on a hierarchy of computing engines. Matrix multiplication occurs between a weight and data input matrix and produces a result matrix. The simulator runs a collection of hardware modules (on and off-chip memory, on-chip H-tree, staging and accumulation buffers, processing engines, etc). The hardware architecture is user configurable as well as the speed, size and shape of the processing engines. Scheduling for each hardware configuration is derived using Constant-bandwidth Shape blocks that are sized to the available computational resources. Users can explore performance of the CBS scheduling algorithm on different hardware designs by varying different architectural parameters.
 
-The simulator is written in SystemC to simulate a network of on-chip processing engines. SystemC allows for accurate simulation timing as well as more fine grained module specific statistics. Experiments with the simulator can be run using the python interface. For detailed documentation on how to use the simulator, see the [usage section](#usage).
+This repository contains a CPU implementation of the CAKE algorithm for constant-bandwidth matrix-matrix multiplication (MMM). Scheduling of MMM computation blocks is performed using Constant-bandwidth Shape (CBS) blocks that are sized to the available computational resources. This wiki provides an overview of popular MMM algorithms for CPUs followed by a discussion of the CAKE algorithm. We also provide installation instructions and usage notes for running CAKE using the C/C++ API for GEMM operations, or PyTorch for running GEMM-based DNN layers.  
 
-Intellectual Points
 
-1) Scheduling blocks are sized and shaped to maximize hardware utilization. The
-   blocks are part of a geometry for matrix multiplication that exposes reuse 
-   patterns using I/O surfaces
-2) A general systematic way of scheduling using CBS blocks for any amount of
-   available computing resources.
-3) Grouping of processing engines into Pods for increased parallelism and reduced accumulation overhead
-4) Local memory sizing analysis. Trade off between on-chip memory size
-   and available processing. Our schedule is able to preform with high
-   utilization with only linear growth in memory size when
-   accommodating a linear increase computing capacity.
-5) A hardware-agnostic packet-based approach to implementing
-   scheduling blocks.
+<a name=Goto></a>
+## Goto-BLAS Matrix Multiplication
 
-<a name=tiling_and_mcs></a>
-## Tiling and Matrix Computation Space
-A **tile** is a data object that a single processing engine operates on and may contain either data (activation), weight or partial results. Unless explicitly stated the all basic simulator operations occur between tiles. The simulator tiles are all 2D, but the simulator can be extended 3D. Tile shape is based on the design of the processing engine, e.g., if the tile is 8x8, the processing engine handles 8x8 tiles. Input weight and activation matrices are made up of non-overlapping tiles and the simulator operates on tiles. This simulator assumes that tiles are square, but non-square tiles are also possible to support. 
+<p align = "center">
+<img  src="https://github.com/vnatesh/CAKE_on_CPU/blob/master/images/goto.png" width="400">
+</p>
 
-The **computation space** for a matrix multiplication is composed of all tile multiplications in the matrix multiplication. Computation space is defined by 3 nested loops over the M, N, K dimensions where partial results are summed over the K dimension. In order to do a full matrix multiplication every point is the space must be computed. The volume of the computation space represents the MAC operations that occur in the nested M, N, K loops and the computation space's surface represents the IO requirements for the computation.
 
-<!--- I think here might be a good place for the MM volume definition being optimal argument --->
 
-<a name=pods></a>
-## Computational Resources Organized as Pods
-Dividing the on-chip computational resources into pods increases parallelism and simplifies scheduling. A given architecture has Sx x Sy processing arrays. There are many different ways to schedule a computation on the processors. We introduce the pod concept to divide these processing arrays into groups for scheduling. The processing arrays within a pod possess a local routing network to reduce global communication costs. Pods can be any rectangular shape and this flexibility allows them to be used for a variety of architectures. The computation schedule does not depend on the architecture since it can be executed based on the pod's computational bandwidth.
+
+
+
 
 <a name=cake></a>
 ## CAKE Scheme
@@ -66,7 +39,7 @@ A matrix multiplication computation and block partitioning corresponds to the co
 
 <a name=block></a>
 ## Block Framework
-A **Computation Block** (CB) is a 3D rectangular prism where a point in the block represents a multiplication between two tiles. We sometimes refer to the computation block as a cube of computation, although the surfaces might not be symmetrical in size. The volume of the block represents the computation space. Each block is defined by 3 pairs of bounding surfaces, which are called components of the block. A CBs computation requires a component IO for each surface pair. Total IO for a sequence of blocks is reduced with inter-block component reuse. Having IO surfaces with different sizes is important when optimizing for surface reuse. Non-symetric IO surfaces allows for maximizing both volume of computation block and IO reuse between computation blocks. The computation space for matrix multiplication between a weight and data matrix is a CB with weight, data, and result IO surfaces pairs. A matrix multiplication block (MM block) is the corresponding computation for a matrix multiplication.
+A **Computation Block** (CB) is a 3D rectangular prism where a point in the block represents a multiplication between two tiles. We sometimes refer to the computation block as a cube of computation, although the surfaces might not be symmetrical in size. The volume of the block represents the computation space. Each block is defined by 3 pairs of bounding surfaces, which are called components of the block. A CB's computation requires a component IO for each surface pair. Total IO for a sequence of blocks is reduced with inter-block component reuse. Having IO surfaces with different sizes is important when optimizing for surface reuse. Non-symetric IO surfaces allows for maximizing both volume of computation block and IO reuse between computation blocks. The computation space for matrix multiplication between a weight and data matrix is a CB with weight, data, and result IO surfaces pairs. A matrix multiplication block (MM block) is the corresponding computation for a matrix multiplication.
 
 A CB can be made up of many smaller CBs. There are two classes of CBs that a simulator schedule uses. The first is a **Constant-Bandwidth Shape (CBS)** block and it corresponds to a slice in the CAKE scheme. A CBS block in the MM block is a block of computation that the on-chip memory can support without further access to off-chip memory. CBS blocks are shaped to meet on-chip computing bandwidth and off-chip memory bandwidth. The second class of CB is the **Operation Block (OB)** which correspond to pieces in the CAKE scheme. An OB within a CBS block is a block of computation which a single pod can perform with minimum IO. OBs can be computed in parallel on the computing engines. OBs are sized based on the target pod size and available off-chip memory bandwidth. The OB's weight surface has one weight tile for every processing engine within a pod. 
 
@@ -95,80 +68,7 @@ Scheduling by connecting sequential CBS blocks in the K dimension first complete
 
 
 
-<a name=modules></a>
-## Hardware Module Overview
-The simulator is made of many hardware modules that run in parallel. The Nvidia MatchLib library is used to create connections between the hardware modules. Decisions such as the layout of the processing arrays, bandwidth and shape of memory, etc are controlled by the user.
 
-<a name=packet></a>
-### Packet Communication
-Packets are used for all communication between hardware modules. The packet format is standardized between modules. Each module has a unique hierarchical address based on its location in the architecture. Modules are connected to a packet switching network that routes packets based on packet headers. Some modules such as [off-chip memory](#modules.OFM) are able to generate new packets while other modules like the [staging buffer](#modules.SB) only need to do packet translation on received packets.
-
-Each packet in the system holds one tile as payload and has the following header structure:
-<table>
-  <tr>
-    <td>X</td>
-    <td>Y</td>
-    <td>Z</td>
-    <td>x</td>
-    <td>y</td>
-    <td>z</td>
-    <td>SB</td>
-    <td>SA</td>
-    <td>AB chain</td>
-    <td>on-chip memory</td>
-    <td>src</td>
-    <td>dst</td>
-    <td>d_type</td>
-    <td>bcast</td>
-  </tr>
-</table>
-
-- The X,Y,Z fields contain the indices of the payload tile in the MM block and they refer to the N, M and K dimensions, respectively. These indices can be used to ensure that completed results go to the correct spot in the final result. 
-
-- The x,y,z fields contain the indices of the payload in the OB and they refer to the N, M and K dimensions, respectively.
-
--  The SB and SA fields contain the address of the SB and SA that the tile must pass through when being multiplied. This field is set by the on-chip memory controller after the OB is assigned to a pod. 
-
-- The AB chain is a list of AB addresses that determine how the completed result will be accumulated in the AB tree. 
-- The on-chip memory field contains the address of the on-chip memory module. This field is used to get the completed result back to memory by the last AB in the packets AB chain. 
-
-- The src and dst fields are the source and destination addresses for the packets current hop. 
-
-- In order to keep track of the type of payload, the d_type field is set to either 0, 1, 2 to denote if the payload is a weight, data or result tile, respectively. 
-
-- The bcast field controls which pods receive the packet. Data packets are used by multiple pods to maximize reuse, the bcast field is set based off the CBS.
-
-<a name=modules.OFM></a>
-### Off-chip Memory
-The off-chip memory module is a slow external memory such as DRAM that sends and receives packets to and from the on-chip memory. The off-chip memory holds all of the data to be used in the matrix multiplication computation. For each CBS block in the k-first schedule, the off-chip memory controller loops through each tile of the data and weight components of the CBS block and inserts it into the payload of a packet. The controller sets the X, Y, and Z fields in the output packet using the indices of the tile within the full MM block. The dst field is set to the on-chip address and the rest of the fields are left as null. Along with sending packets to on-chip memory, the off-chip memory also stores completed results as they are received from the on-chip memory. The result packet is stored based on the X, Y, and Z values in the header field.
-
-<a name=modules.ONM></a>
-### On-chip Memory
-On-chip memory is a local memory such as SRAM with a controller that sends and receives packets from other on-chip and off-chip modules. The on-chip memory stores the weight and data component of one CBS block along with completed results that are buffered until the entire CBS block is complete. 
-
-When the on-chip memory receives all of the packets for a CBS block from off-chip, the on-chip memory controller partitions the CBS block into OBs which will be assigned to pods using the placement algorithm. The placement is used by the controller to generate headers for each tile in the CBS block. The controller sets all fields except for the original X, Y, Z fields of the tile.
-
-When the on-chip memory receives a result tile, it stores it in the buffered result component using the x, y, z fields of the packet header.
-
-<a name=modules.SB></a>
-### Staging Buffer
-A Staging Buffer (SB) is a buffer located near the systolic array. Each SB buffers packets that are addressed to its associated systolic array. Data is sent to the SA when both the weight and data component have arrived. The systolic array address is determined by the packet headers of the tiles. The SB updates the packet dst to be the SA address.
-
-<a name=modules.PA></a>
-### Processing Array
-Processing arrays (PA) such as systolic arrays (SA) are the on-chip processing arrays used to do tile multiplication. The processing array starts multiplying after it receives a weight and data packet. The result is formed into a packet with the header address being a direct translation from the input weight and data packets. The first AB in the AB chain field is popped from the list and used for the packet dst. The packet's Y header field is set using the header from the weight packet and the X header field is set based on the the data packet. The packets d_type is set to result after multiplication because it is no longer a weight or data packet.
-
-<a name=modules.AB></a>
-### Accumulation Buffer
-The on-chip accumulation buffers (AB) are arranged into a binary tree structure. They accumulate partial result tiles received from either an processing array or a child AB. When an AB has exhausted a results accumulation, the partial is sent to the next level AB or to on-chip memory if the result is fully accumulated. Each AB translates accumulated packets AB chains to have the next AB popped and set as the dst for the next hop.
-
-<a name=modules.pod></a>
-### Pod Network
-Pods divide the computation resources in order to support parallel processing. Each pod is made up of one or more SB/PA element pairs and a switching network with a binary tree of ABs. Within a pod, each SB has an associated SA. E.g., SB-2 sends its weights and data to PA-2. Communication is handled by packet switches. The smallest pod is called an elementary pod. For the simulator we assume an elementary pod is 2x2 element pairs. Larger pods can be formed from elementary pods, so all processing elements on chip can be thought of as a large pod (root pod).
-
-The simulators switching network is a collection of switches organized as a H-tree. Each pod has a root switch that is a leaf in the root pod network. In order to resize a pod, the root switch just needs to be reassigned. Assigning the root switch to a higher level increases pod size and assigning to a lower level decreases pod size.
-
-In order to minimize congestion on the switching network, data components are broadcast to multiple pods. Broadcasting to irregular pod placements is handled with a binary string in the packet header. The string is computed based on the destination pods addresses. Each switch in the network has a corresponding bit in the binary string that determines if the switch passes the packet to its children or drops it. The binary string is computed by setting each bit to 1 that corresponds to either a destination or any of the destinations ancestor switches.
 
 <a name=on-chip_memory_shaping_and_sizing></a>
 ## On-chip Memory Shaping and Sizing
