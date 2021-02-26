@@ -271,4 +271,5 @@ The simulator output includes the total number of cycles in the simulation, the 
 ## References
 
 [1] Tyler Michael Smith. Theory and Practice of Classical Matrix-Matrix Multiplication for Hierarchical Memory Architectures. UT Austin PhD Thesis, 2017
+
 [2] Kazushige Goto and Robert A. van de Geijn. 2008. Anatomy of high-performance matrix multiplication. ACM Trans. Math. Softw. 34, 3, Article 12 (May 2008), 25 pages. DOI:https://doi.org/10.1145/1356052.1356053
