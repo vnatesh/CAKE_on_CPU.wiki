@@ -39,9 +39,9 @@ This repository contains a CPU implementation of the CAKE algorithm for constant
 <a name=cake.Block></a>
 ### CPU Cache Block Sizing
 
-Assume there are 3 components in the CBS block X, Y, and Z and we want to reuse one of the components in local memory during CBS computation. The reused component may be weight, data, or result depending on the location of the current working CBS block in the K-snake schedule. Assume the cache is an LRU cache with size S. Then, we must size our CBS block such that 
-					2(X + Y + Z) ≤  S. 
-The reason for the factor of 2 is as follows. Assume we are currently working on CBS block i and want to reuse component X[i]. When the next CBS components Y[i+1]  and Z[i+1] are first addressed, the cache entries that address them should replace those that were used for the Y[i] and Z[i]. However, upon completion of CBS block i, some of the cache entries related to X[i] will be the least recently used and will be replaced by components Y[i+1]  and Z[i+1] of block i+1. The factor of 2 allows entries for Y[i] and Z[i] to coexist with entries for X[i], Y[i+1], and Z[i+1]. By the time components Y[i+2] and Z[i+2] of block i+2 are first addressed, the entries for Y[i] and Z[i] will be the least recently used and therefore replaced
+Assume there are 3 components in the CBS block X, Y, and Z and we want to reuse one of the components in local memory during CBS computation. The reused component may be weight, data, or result depending on the location of the current working CBS block in the K-snake schedule.  Assume we are currently working on CBS block i and want to reuse the X component. Furthermore, assume the cache is an LRU cache with size S. Then, we must size our CBS block such that:
+<pre>X + 2(Y + Z) ≤  S. </pre> 
+The reason for the factor of 2 is as follows. When the next CBS components Y[i+1]  and Z[i+1] are first addressed, the cache entries that address them should replace those that were used for the Y[i] and Z[i]. However, upon completion of CBS block i, some of the cache entries related to X[i] will be the least recently used and will be replaced by components Y[i+1]  and Z[i+1] of block i+1. The factor of 2 allows entries for Y[i] and Z[i] to coexist with entries for X[i], Y[i+1], and Z[i+1]. By the time components Y[i+2] and Z[i+2] of block i+2 are first addressed, the entries for Y[i] and Z[i] will be the least recently used and therefore replaced.
 
 
 
