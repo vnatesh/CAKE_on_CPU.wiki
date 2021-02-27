@@ -289,6 +289,7 @@ unpacking time: 0.000000
 CORRECT!
 ```
 <a name=usage.PyTorch></a>
+### CAKE PyTorch Library
 
 CAKE can be used in conjunction with PyTorch to run gemm-based neural network layers. We provide a PyTorch c++ extension that can be accessed by ```from cake import *```. In the example below, CAKE is used in the linear layer of a CNN, replacing the traditionally used nn.Linear module. The full example trains this CNN model on the CIFAR-10 dataset and can be found in the ```examples``` directory. 
 
