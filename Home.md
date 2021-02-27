@@ -289,29 +289,26 @@ unpacking time: 0.000000
 CORRECT!
 ```
 <a name=usage.PyTorch></a>
-### Example
-A simulation for a randomly generated matrix multiplication between a 64 x 64 weight matrix and a 64 x 128 data matrix on a 4x4 processor array architecture with DRAM bandwidth of 1.5 units is run using python with the following command:
+
+CAKE can be used in conjunction with PyTorch to run gemm-based neural network layers. We provide a PyTorch c++ extension that can be accessed by ```from cake import *```. In the example below, CAKE is used in the linear layer of a CNN, replacing the traditionally used nn.Linear module. The full example trains this CNN model on the CIFAR-10 dataset and can be found in the ```examples``` directory. 
+
 ```
-$ python MM_simulator.py -M 64 -N 128 -K 64 --Sx 4 --Sy 4 -R 1.5 
-
-        SystemC 2.3.1-Accellera --- Feb 11 2020 20:15:48
-        Copyright (c) 1996-2014 by all Contributors,
-        ALL RIGHTS RESERVED
-================================
-SETTING RANDOM SEED = 1596833726
-================================
-M = 64, K = 64, N = 128, DRAM bw = 1.5
-
-
-Info: /OSCI/SystemC: Simulation stopped by user.
-TOTAL SIMULATION TIME = 248570
-packets sent = 12288
-SA compute cycles = 4096
+        self.model = nn.Sequential(
+            conv_block(3, 32),
+            conv_block(32, 32),
+            conv_block(32, 64, stride=2),
+            conv_block(64, 64),
+            conv_block(64, 64),
+            conv_block(64, 128, stride=2),
+            conv_block(128, 128),
+            conv_block(128, 256),
+            conv_block(256, 256),
+            nn.AdaptiveAvgPool2d(1)
+            )
+        #
+        # self.classifier = nn.Linear(256, 10)
+        self.classifier = cake_linear(256, 10)
 ```
-The simulator output includes the total number of cycles in the simulation, the number of packets corresponding to tiles in the input matrices, and the number of cycles each compute engine is processing a tile multiplication.
-
-
-
 
 <a name=ref></a>
 ## References
