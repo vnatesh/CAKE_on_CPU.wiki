@@ -207,11 +207,14 @@ make all
 
 <a name=usage></a>
 ## Usage
-The simulator is run using a Python3 interface and SystemC backend. Each simulation is of a single matrix multiplication between a weight and data matrix which can either be random data, or data from numpy arrays. The MM_simulator python interface always requires a computation size as well as the compute engine configuration. The M, N, and K variables refer to the dimensions of the entire matrix multiplication. For example, if the computation is A*B, and A is 128x128 and B is 128x256 then M=128, N = 256, and K = 128 where K is the shared dimension. The processing array is Sx x Sy. In the example above Sx=Sy=4, so there are a total of 16 compute engines. 
 
-<a name=usage.options></a>
-### Simulator options
-The simulator is run using python with the following syntax:
+In this section, we go over two examples of using CAKE gemm, namely the C/C++ API and the PyTorch DNN library. 
+
+<a name=usage.C></a>
+### C/C++ API
+
+Below is an example of using CAKE to multiple 2 16x16 random single-precision float matrices. This example can also be found in the ```examples``` directory
+
 ```cpp
 #include "cake.h"
  
@@ -225,9 +228,9 @@ int main( int argc, char** argv ) {
             exit(1);
         }
 
-	int M = 23040;
-	int K = 23040;
-	int N = 23040;
+	int M = 16;
+	int K = 16;
+	int N = 16;
 
         int p = atoi(argv[1]);
 	printf("M = %d, K = %d, N = %d\n", M,K,N);
@@ -250,11 +253,42 @@ int main( int argc, char** argv ) {
 
 	return 0;
 }
-
+```
+We can use the ```make``` command to compile the above file. We run the file by passing it an input integer representing the number of cores we want to use:
 
 ```
+$ make
+$ ./cake_dgemm_test.x 2
 
-<a name=usage.example></a>
+M = 4, K = 4, N = 4
+init time: 0.000001 
+m_r = 6, n_r = 8
+
+mc = 6, kc = 6, nc = 12
+packing time: 0.000053 
+GEMM time: 0.000002 
+unpacking time: 0.000000 
+0.870970	0.870970
+-0.334334	-0.334334
+-0.452457	-0.452457
+-1.193319	-1.193319
+0.624149	0.624149
+0.264080	0.264080
+-0.490754	-0.490754
+-0.271617	-0.271617
+0.496171	0.496171
+-0.552291	-0.552291
+-0.185992	-0.185992
+-0.932526	-0.932526
+-0.251158	-0.251158
+-0.650469	-0.650469
+0.417859	0.417859
+0.326045	0.326045
+
+
+CORRECT!
+```
+<a name=usage.PyTorch></a>
 ### Example
 A simulation for a randomly generated matrix multiplication between a 64 x 64 weight matrix and a 64 x 128 data matrix on a 4x4 processor array architecture with DRAM bandwidth of 1.5 units is run using python with the following command:
 ```
