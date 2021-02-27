@@ -34,7 +34,7 @@ This repository contains a CPU implementation of the CAKE algorithm for constant
 
 
 <p align = "center">
-<img  src="https://github.com/vnatesh/CAKE_on_CPU/blob/main/images/cake_cpu.png" width="300">
+<img  src="https://github.com/vnatesh/CAKE_on_CPU/blob/main/images/cake_cpu.png" width="350">
 </p>
 
 
