@@ -212,40 +212,47 @@ The simulator is run using a Python3 interface and SystemC backend. Each simulat
 <a name=usage.options></a>
 ### Simulator options
 The simulator is run using python with the following syntax:
-```python MM_simulator.py [OPTIONS] -d [FILE] -w [FILE]```
-The simulator options are:
+```cpp
+#include "cake.h"
+ 
+int main( int argc, char** argv ) {
 
-    Computation definition
+	struct timeval start, end;
+	double diff_t;
 
-        - M NUM
-              Use NUM as the size of the M dimension of the computation
-        - N NUM
-             Use NUM as the size of the N dimension of the computation
-        - K NUM
-             Use NUM as the size of the K dimension of the computation
-        - w FILE
-             Use values in FILE as the weight matrix for the MM computation. 
-             If no file is given, a random weight matrix will be generated
+        if(argc < 2) {
+            printf("Enter number of threads\n");
+            exit(1);
+        }
 
-        - d FILE
-             Use values in FILE as the data matrix for the MM computation.
-             If no file is given, a random data matrix will be generated
+	int M = 23040;
+	int K = 23040;
+	int N = 23040;
 
-    Architecture definition
+        int p = atoi(argv[1]);
+	printf("M = %d, K = %d, N = %d\n", M,K,N);
 
-        -Sx NUM
-            The architecture has NUM computation engines in the x dimension
-        -Sy NUM
-            The architecture has NUM computation engines in the y dimension
-        -R NUM
-            The architecture has a DRAM bandwidth of NUM units
+	double* A = (double*) malloc(M * K * sizeof( double ));
+	double* B = (double*) malloc(K * N * sizeof( double ));
+	double* C = (double*) calloc(M * N , sizeof( double ));
 
-    Debug option
+	// initialize A and B
+	rand_init(A, M, K);
+	rand_init(B, K, N);
 
-        -d
-            When the debug flag is set all modules print debug messages
+	// run cake dgemm and the correctness checker
+	cake_dgemm(A, B, C, M, N, K, p);
+	cake_dgemm_checker(A, B, C, N, M, K);
 
-    Cycle timing
+	free(A);
+	free(B);
+	free(C);
+
+	return 0;
+}
+
+
+```
 
 <a name=usage.example></a>
 ### Example
