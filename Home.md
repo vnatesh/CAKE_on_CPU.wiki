@@ -26,7 +26,17 @@ This repository contains a CPU implementation of the CAKE algorithm for constant
 <img  src="https://github.com/vnatesh/CAKE_on_CPU/blob/main/images/goto.png" width="300">
 </p>
 
+GotoBLAS is the most popular algorithm for matrix multiplication on CPUs and is used in the Intel MKL and oneDNN libraries. While CPU performance improves faster relative to memory performance, GotoBLAS was developed at a time when memory and CPU speeds were less diverged. GotoBLAS attempts to reuse data (A, B, or C) optimally at different cache levels of the CPU to overlap memory movements with computation such that the cost of the MMM is dependent only on the computation cost. However, GotoBLAS ends up performing an excessive number of expensive DRAM accesses. In addition, as the number of cores we want to use increases, Goto's algorithm requires higher DRAM bandwidth. 
 
+GotoBLAS works as follows. Consider a simple blocked matrix-matrix multiplication C = A*B where A is MxK, B is KxN, and C is MxN. A block is considered to reside at a particular memory level if it is reused for multiple computations at that level. Alternatively, a block is considered to stream through a particular memory level if is used once for compute, then evicted. As shown in Figure 1, Goto's algorithm partitions C into column blocks of size m x nc. Each m x nc block of C is computed as a sequence of rank-kc updates where m x kc column blocks of A are multiplied with kc x nc row blocks of B and accumulated along the K dimension. The third loop in Figure 1 demonstrates a single rank-kc update. Here, the column block of C resides in main memory and the row block of B resides in the L3 cache. The column block of A is partitioned into square mc x kc blocks with mc = kc. If each core has its own L2 cache, then several mc x kc blocks may be computed in parallel. The kc x nc row block of B is further partitioned into kc x nr column blocks that reside in the L1 cache of each core. The mc x kc  L2 block of A is partitioned into mr x kc row blocks. Finally, each mr x kc row block of A is streamed to the SIMD registers where it multiplies with a kc x nr column block of B. Once completed, the mr x nr result block of C is streamed to main memory. 
+
+The key takeaway here is that different tiles of A, B, and C are placed in different layers of memory, and reused from different layers of memory in an attempt to amortize or hide the memory movements required to implement MMM. These memory movements can be summarized as follows:
+• Be is moved into the L3 cache from main memory. This memory movement is amortized over many block-panel matrix multiplications.
+• Ae is moved into the L2 cache from main memory, amortized over many
+block-micropanel matrix multiplications.
+• A micro-panel of Be is moved into the L1 cache from the L3 cache, amortized over many block dot products.
+• A micro-tile of C is moved into registers from main memory, amortized
+over many rank-1 updates.
 
 
 <a name=cake></a>
