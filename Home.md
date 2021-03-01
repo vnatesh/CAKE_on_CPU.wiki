@@ -32,10 +32,21 @@ GotoBLAS works as follows. Consider a simple blocked matrix-matrix multiplicatio
 
 We seek to analyze GotoBLAS in terms of IO/compute balance and the ability to scale with multiple cores. Each m x nc column block of C must be divided into blocks of size p*mc x nc that can be computed with p cores. Similarly, each m x kc block of A is divided into blocks of size p*mc x kc. The total IO required to compute a p*mc x nc block of C is:
 
+![f1]
+
+![f2]
+
 <pre>IO<sub>A</sub> = p*mc*kc 
 IO<sub>B</sub> = kc*nc 
 IO<sub>C</sub> = p*mc*nc 
 IO<sub>total</sub> = p*mc*kc + kc*nc + p*mc*nc </pre>  
+
+[f1]: http://chart.apis.google.com/chart?cht=tx&chl=IO_{A}=p*mc*kc 
+[f2]: http://chart.apis.google.com/chart?cht=tx&chl=IO_{B}=kc*nc 
+[f3]: http://chart.apis.google.com/chart?cht=tx&chl=IO_{C}=p*mc*nc  
+[f4]: http://chart.apis.google.com/chart?cht=tx&chl=IO_{total}=IO_{A}+IO_{B}+IO_{C}
+
+[f5]: http://chart.apis.google.com/chart?cht=tx&chl=m=\frac{m_0}{\sqrt{1-{\frac{v^2}{c^2}}}}\nE_k=mc^2-m_0c^2
 
 
 The ratio of the momentum to the velocity is the relativistic mass, m.
@@ -54,15 +65,7 @@ that the particle has a total energy, which obeys:
 ![f3] which is a sum of the rest energy ![f4]
 and the kinetic energy.
 
-[f1]: http://chart.apis.google.com/chart?cht=tx&chl=m=\frac{m_0}{\sqrt{1-{\frac{v^2}{c^2}}}}\nE_k=mc^2-m_0c^2
-[f2]: http://chart.apis.google.com/chart?cht=tx&chl=E_k=mc^2-m_0c^2
-[f3]: http://chart.apis.google.com/chart?cht=tx&chl=E=mc^2
-[f4]: http://chart.apis.google.com/chart?cht=tx&chl=m_0c^2
 
-```math
-m=\frac{m_0}{\sqrt{1-{\frac{v^2}{c^2}}}}
-E_k=mc^2-m_0c^2
-```
 
 <a name=cake></a>
 ## CAKE Matrix Multiplication
