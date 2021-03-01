@@ -42,7 +42,7 @@ Given the compute time and total IO, the memory bandwidth required to compute a 
 
 ![f3]
 
-[f1]: http://chart.apis.google.com/chart?cht=tx&chl=IO_{A}=p*mc*kc\\\IO_{B}=kc\\cdotnc\\\IO_{C}=p*mc*nc\\\IO_{total}=IO_{A}%2BIO_{B}%2BIO_{C} 
+[f1]: http://chart.apis.google.com/chart?cht=tx&chl=IO_{A}=p*mc*kc\\\IO_{B}=kc\cdot{nc}\\\IO_{C}=p*mc*nc\\\IO_{total}=IO_{A}%2BIO_{B}%2BIO_{C} 
 [f2]: http://chart.apis.google.com/chart?cht=tx&chl=t_{comp}=\frac{mc*kc*nc}{mr*kc*nr}=\frac{mc*nc}{mr*nr}
 [f3]: http://chart.apis.google.com/chart?cht=tx&chl=bw=\frac{IO_{total}}{t_{comp}}=
 
