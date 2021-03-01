@@ -41,7 +41,8 @@ We seek to analyze GotoBLAS in terms of IO/compute balance and the ability to sc
 ![f4]
 
 
-[f1]: http://chart.apis.google.com/chart?cht=tx&chl=IO_{A}=p*mc*kc 
+[f1]: http://chart.apis.google.com/chart?cht=tx&chl=IO_{A}=p*mc*kc
+IO_{B}=kc*nc
 [f2]: http://chart.apis.google.com/chart?cht=tx&chl=IO_{B}=kc*nc 
 [f3]: http://chart.apis.google.com/chart?cht=tx&chl=IO_{C}=p*mc*nc  
 [f4]: http://chart.apis.google.com/chart?cht=tx&chl=IO_{total}=IO_{A}+IO_{B}+IO_{C}
