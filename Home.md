@@ -56,7 +56,12 @@ Note that by the analysis above, if we wish to increase the number of cores by a
 <img  src="https://github.com/vnatesh/CAKE_on_CPU/blob/main/images/cake_cpu.png" width="350">
 </p>
 
-Figure 2 shows each loop of the CAKE algorithm for MMM. The final 3 loops are identical to that of Goto's algorithm. However, the major difference is the scheduling of blocks in the first 2 loops. To compute the result block of C in the first loop, we must multiply a block of A with a block of B and accumulate several of these blocked-MMMs in the K dimension. 
+CAKE employs a novel scheduling method based on constant-bandwidth shape (CBS) blocks. CBS blocks provide a means of making increased use of available computing power without having requiring a comparable increase in I/O bandwidth with external DRAM. 
+
+
+Figure 2 shows each loop of the CAKE algorithm for MMM. The final 3 loops are identical to that of Goto's algorithm. However, the major difference is the scheduling of blocks in the first 2 loops. 
+
+To compute the p\*mc x nc result block of C in the first loop, we must multiply a p\*mc x kc block of A with a kc x nc block of B and accumulate several of these blocked-MMMs in the K dimension. 
 
 [f1]: http://chart.apis.google.com/chart?cht=tx&chl=IO_{A}=p\cdot{mc}\cdot{kc}\\\IO_{B}=kc\cdot{nc}\\\IO_{C}=p\cdot{mc}\cdot{nc}\\\IO_{total}=IO_{A}%2BIO_{B}%2BIO_{C} 
 [f2]: http://chart.apis.google.com/chart?cht=tx&chl=t_{comp}=\frac{mc\cdot{kc}\cdot{nc}}{mr\cdot{kc}\cdot{nr}}=\frac{mc\cdot{nc}}{mr\cdot{nr}}
@@ -182,7 +187,7 @@ With partial cycling, the required on-chip bandwidth is a sum of the required of
 
 Assume there are 3 components in the CBS block X, Y, and Z and we want to reuse one of the components in local memory during CBS computation. The reused component may be weight, data, or result depending on the location of the current working CBS block in the K-snake schedule.  Assume we are currently working on CBS block i and want to reuse the X component. Furthermore, assume the cache has size S bytes and follows a least-recently-used (LRU) policy. Then, we must size our CBS block such that:
 <pre>X + 2(Y + Z) ≤  S</pre> 
-The reason for the factor of 2 is as follows. When the next CBS components Y[i+1]  and Z[i+1] are first addressed, the cache entries that address them should replace those that were used for the Y[i] and Z[i]. However, upon completion of CBS block i, some of the cache entries related to X[i] will be the least recently used and will be replaced by components Y[i+1]  and Z[i+1] of block i+1. The factor of 2 allows entries for Y[i] and Z[i] to coexist with entries for X[i], Y[i+1], and Z[i+1]. By the time components Y[i+2] and Z[i+2] of block i+2 are first addressed, the entries for Y[i] and Z[i] will be the least recently used and therefore replaced.
+The reason for the factor of 2 is as follows. When the next CBS components Y[i+1]  and Z[i+1] are first addressed, the cache entries that address them should replace those that were used for the Y[i] and Z[i]. However, upon completion of CBS block i, some of the cache entries related to X[i] will be the least recently used and will be replaced by components Y[i+1]  and Z[i+1] of block i+1. The factor of 2 allows entries for Y[i] and Z[i] to coexist with entries for X[i], Y[i+1], and Z[i+1]. By the time components Y[i+2] and Z[i+2] of block i+2 are first addressed, the entries for Y[i] and Z[i] will be the least recently used and therefore replaced. This sizing scheme is used to set block sizes mc, kc, and nc.
 
 
 
