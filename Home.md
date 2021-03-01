@@ -44,7 +44,7 @@ Given the compute time and total IO, the memory bandwidth required to compute a 
 
 [f1]: http://chart.apis.google.com/chart?cht=tx&chl=IO_{A}=p\cdot{mc}\cdot{kc}\\\IO_{B}=kc\cdot{nc}\\\IO_{C}=p\cdot{mc}\cdot{nc}\\\IO_{total}=IO_{A}%2BIO_{B}%2BIO_{C} 
 [f2]: http://chart.apis.google.com/chart?cht=tx&chl=t_{comp}=\frac{mc\cdot{kc}\cdot{nc}}{mr\cdot{kc}\cdot{nr}}=\frac{mc\cdot{nc}}{mr\cdot{nr}}
-[f3]: http://chart.apis.google.com/chart?cht=tx&chl=bw=\frac{IO_{total}}{t_{comp}}\\\\implies{bw}=(1 + p + p\cdot{\frac{kc}{nc}})\cdot{mr\cdot{nr}}
+[f3]: http://chart.apis.google.com/chart?cht=tx&chl=bw=\frac{IO_{total}}{t_{comp}}\\\\implies{bw}=(1%2Bp%2Bp\cdot{\frac{kc}{nc}})\cdot{mr\cdot{nr}}
 
 
 <a name=cake></a>
