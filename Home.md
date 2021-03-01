@@ -60,7 +60,8 @@ and the kinetic energy.
 
 ```latex
 m=\frac{m_0}{\sqrt{1-{\frac{v^2}{c^2}}}}
-E_k=mc^2-m_0c^2```
+E_k=mc^2-m_0c^2
+```
 
 <a name=cake></a>
 ## CAKE Matrix Multiplication
