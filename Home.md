@@ -44,7 +44,7 @@ Given the compute time and total IO, the memory bandwidth required to compute a 
 
 [f1]: http://chart.apis.google.com/chart?cht=tx&chl=IO_{A}=p\cdot{mc}\cdot{kc}\\\IO_{B}=kc\cdot{nc}\\\IO_{C}=p\cdot{mc}\cdot{nc}\\\IO_{total}=IO_{A}%2BIO_{B}%2BIO_{C} 
 [f2]: http://chart.apis.google.com/chart?cht=tx&chl=t_{comp}=\frac{mc\cdot{kc}\cdot{nc}}{mr\cdot{kc}\cdot{nr}}=\frac{mc\cdot{nc}}{mr\cdot{nr}}
-[f3]: http://chart.apis.google.com/chart?cht=tx&chl=bw=\frac{IO_{total}}{t_{comp}}\\\bw=(1%2Bp%2Bp\cdot{\frac{kc}{nc}})\cdot{mr\cdot{nr}}
+[f3]: http://chart.apis.google.com/chart?cht=tx&chl=bw_{Goto}=\frac{IO_{total}}{t_{comp}}\\\bw_{Goto}=(1%2Bp%2Bp\cdot{\frac{kc}{nc}})\cdot{mr\cdot{nr}}
 
 Note that by the analysis above, if we wish to increase the number of cores by a factor of p, Goto's algorithm also requires increasing memory bandwidth by a factor of p. If peak DRAM bandwidth of the system is low and we increase the number of cores, Goto's algorithm will exhibit reduced performance since we cannot increase DRAM bandwidth proportionally to maintain IO-compute balance.  
 
