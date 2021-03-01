@@ -58,7 +58,7 @@ and the kinetic energy.
 [f3]: http://chart.apis.google.com/chart?cht=tx&chl=E=mc^2
 [f4]: http://chart.apis.google.com/chart?cht=tx&chl=m_0c^2
 
-```latex
+```Latex
 m=\frac{m_0}{\sqrt{1-{\frac{v^2}{c^2}}}}
 E_k=mc^2-m_0c^2
 ```
