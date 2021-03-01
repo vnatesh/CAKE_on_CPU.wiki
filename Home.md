@@ -45,7 +45,6 @@ IO<sub>total</sub> = p*mc*kc + kc*nc + p*mc*nc </pre>
 
 The ratio of the momentum to the velocity is
 the relativistic mass, m.
-
 ![f1]
 
 And the relativistic mass and the relativistic
