@@ -36,10 +36,10 @@ We seek to analyze GotoBLAS in terms of IO/compute balance and the ability to sc
 
 ![f2]
 
-<pre>IO<sub>A</sub> = p*mc*kc 
-IO<sub>B</sub> = kc*nc 
-IO<sub>C</sub> = p*mc*nc 
-IO<sub>total</sub> = p*mc*kc + kc*nc + p*mc*nc </pre>  
+![f3]
+
+![f4]
+
 
 [f1]: http://chart.apis.google.com/chart?cht=tx&chl=IO_{A}=p*mc*kc 
 [f2]: http://chart.apis.google.com/chart?cht=tx&chl=IO_{B}=kc*nc 
