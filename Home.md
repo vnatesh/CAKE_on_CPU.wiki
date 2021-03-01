@@ -56,7 +56,7 @@ Note that by the analysis above, if we wish to increase the number of cores by a
 <img  src="https://github.com/vnatesh/CAKE_on_CPU/blob/main/images/cake_cpu.png" width="350">
 </p>
 
-Figure 2 shows the CAKE algorithm for MMM. The final 3 loops are identical to that of Goto's algorithm. However, the major difference is the scheduling of blocks in the first 2 loops. 
+Figure 2 shows each loop of the CAKE algorithm for MMM. The final 3 loops are identical to that of Goto's algorithm. However, the major difference is the scheduling of blocks in the first 2 loops. To compute the result block of C in the first loop, we must multiply a block of A with a block of B and accumulate several of these blocked-MMMs in the K dimension. 
 
 [f1]: http://chart.apis.google.com/chart?cht=tx&chl=IO_{A}=p\cdot{mc}\cdot{kc}\\\IO_{B}=kc\cdot{nc}\\\IO_{C}=p\cdot{mc}\cdot{nc}\\\IO_{total}=IO_{A}%2BIO_{B}%2BIO_{C} 
 [f2]: http://chart.apis.google.com/chart?cht=tx&chl=t_{comp}=\frac{mc\cdot{kc}\cdot{nc}}{mr\cdot{kc}\cdot{nr}}=\frac{mc\cdot{nc}}{mr\cdot{nr}}
