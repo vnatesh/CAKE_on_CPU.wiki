@@ -30,7 +30,7 @@ GotoBLAS is the most popular algorithm for matrix multiplication on CPUs and is 
 
 GotoBLAS works as follows. Consider a simple blocked matrix-matrix multiplication C = A\*B where A is MxK, B is KxN, and C is MxN. A block is considered to reside at a particular memory level if it is reused for multiple computations at that level. Alternatively, a block is considered to stream through a particular memory level if is used once for compute, then evicted. As shown in Figure 1, Goto's algorithm partitions C into column blocks of size m x nc. Each m x nc block of C is computed as a sequence of rank-kc updates where m x kc column blocks of A are multiplied with kc x nc row blocks of B and accumulated along the K dimension. The third loop in Figure 1 demonstrates a single rank-kc update. Here, the column block of C resides in main memory and the row block of B resides in the L3 cache. The column block of A is partitioned into square mc x kc blocks with mc = kc. If each core has its own L2 cache, each core may operate on its own mc x kc block, allowing several mc x nc blocks to be computed in parallel. The kc x nc row block of B is further partitioned into kc x nr column blocks that reside in the L1 cache of each core. Within each core, the mc x kc  L2 block of A is partitioned into mr x kc row blocks. Finally, each mr x kc row block of A is streamed to the SIMD registers where it multiplies with a kc x nr column block of B. Once completed, the mr x nr result block of C is streamed to main memory. 
 
-We seek to analyze GotoBLAS in terms of IO-compute balance and the ability to scale with multiple cores. Each m x nc column block of C must be divided into blocks of size p\*mc x nc that can be computed with p cores. Similarly, each m x kc block of A is divided into blocks of size p*mc x kc. The total IO required to compute a p*mc x nc block of C is the sum of A,B, and C IO components.
+We seek to analyze GotoBLAS in terms of IO-compute balance and the ability to scale with multiple cores. Each m x nc column block of C must be divided into blocks of size p\*mc x nc that can be computed with p cores. Similarly, each m x kc block of A is divided into blocks of size p\*mc x kc. The total IO required to compute a p*mc x nc block of C is the sum of A,B, and C IO components.
 
 ![f1]
 
@@ -55,6 +55,12 @@ Note that by the analysis above, if we wish to increase the number of cores by a
 <p align = "center">
 <img  src="https://github.com/vnatesh/CAKE_on_CPU/blob/main/images/cake_cpu.png" width="350">
 </p>
+
+Figure 2 shows the CAKE algorithm for MMM. The final 3 loops are identical to that of Goto's algorithm. However, the major difference is the scheduling of blocks in the first 2 loops. 
+
+[f1]: http://chart.apis.google.com/chart?cht=tx&chl=IO_{A}=p\cdot{mc}\cdot{kc}\\\IO_{B}=kc\cdot{nc}\\\IO_{C}=p\cdot{mc}\cdot{nc}\\\IO_{total}=IO_{A}%2BIO_{B}%2BIO_{C} 
+[f2]: http://chart.apis.google.com/chart?cht=tx&chl=t_{comp}=\frac{mc\cdot{kc}\cdot{nc}}{mr\cdot{kc}\cdot{nr}}=\frac{mc\cdot{nc}}{mr\cdot{nr}}
+[f3]: http://chart.apis.google.com/chart?cht=tx&chl=bw=\frac{IO_{total}}{t_{comp}}\\\bw=(1%2Bp%2Bp\cdot{\frac{kc}{nc}})\cdot{mr\cdot{nr}}
 
 
 
