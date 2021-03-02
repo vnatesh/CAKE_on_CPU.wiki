@@ -60,14 +60,9 @@ CAKE employs a novel scheduling method based on partitioning the MMM computation
 
 Figure 2 shows each loop of the CAKE algorithm for MMM. The final 3 boxes of the figure are identical to that of Goto's algorithm. However, the major difference is the scheduling of blocks shown in the first 2 boxes. The first box shows that computing a result block of C entails accumulating multiple CBS computations in the K dimension. Notably, each CBS block in the K dimension reuses the same partial result component. This allows us to reuse the partial result component C multiple times in local memory, while retrieving only the A and B components from DRAM for each CBS computation. We compute the remaining result blocks in the M then N dimensions by applying the K-first CBS computation schedule to each block. 
 
-The second box of Figure 2 shows the computation of a single CBS block. The total IO for this block is:
+The second box of Figure 2 shows the computation of a single CBS block. CBS blocks are shaped such that we can make use of increased computing power without requiring a comparable increase in DRAM bandwidth. Specifically, when increasing the number of cores by a factor of x, we grow the CBS block in the M and N dimensions by a factor of x. Assume we have p cores. Each core stores an mc x kc block of A in its L2 cache. Meanwhile, a kc x nc block of B is streamed from the L3 cache to each core similar to Goto's algorithm. The p mc x nc result blocks produced by each core are reused in the L3 cache for the next CBS computation. As mentioned earlier, the total IO for a single CBS block is made up of A and B components:
 
-
-
-[f1]: http://chart.apis.google.com/chart?cht=tx&chl=IO_{A}=p\cdot{mc}\cdot{kc}\\\IO_{B}=kc\cdot{nc}\\\IO_{C}=p\cdot{mc}\cdot{nc}\\\IO_{total}=IO_{A}%2BIO_{B}%2BIO_{C} 
-[f2]: http://chart.apis.google.com/chart?cht=tx&chl=t_{comp}=\frac{mc\cdot{kc}\cdot{nc}}{mr\cdot{kc}\cdot{nr}}=\frac{mc\cdot{nc}}{mr\cdot{nr}}
-[f3]: http://chart.apis.google.com/chart?cht=tx&chl=bw=\frac{IO_{total}}{t_{comp}}\\\bw=(1%2Bp%2Bp\cdot{\frac{kc}{nc}})\cdot{mr\cdot{nr}}
-
+[f4]: http://chart.apis.google.com/chart?cht=tx&chl=IO_{A}=p\cdot{mc}\cdot{kc}\\\IO_{B}=kc\cdot{\alpha}\cdot{p}\cdot{nc}\\\IO_{total}=IO_{A}%2BIO_{B}
 
 
 CBSs are sized to meet on-chip computing bandwidth and off-chip memory bandwidth. Hence, when either on-chip computing bandwidth or off-chip memory bandwidth changes, we have several choices for shaping and sizing the CBS. Consider an architecture with a single computing pod of s\*s processing engines arranged in an \(s x s\) orientation. The CBS shape is (a\*s tiles) x (s tiles) x (s tiles), for some unit-less constant a > 1. The data and weight surfaces of the CBS represent the IO required for CBS computation and are defined as follows:   
