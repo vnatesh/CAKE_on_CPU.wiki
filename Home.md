@@ -172,13 +172,6 @@ With partial cycling, the required on-chip bandwidth is a sum of the required of
 
 
 
-
-
-
-
-
-
-
 <a name=cake.CBS></a>
 ### Constant-bandwidth Shape Blocks
 
@@ -189,41 +182,6 @@ With partial cycling, the required on-chip bandwidth is a sum of the required of
 Assume there are 3 components in the CBS block X, Y, and Z and we want to reuse one of the components in local memory during CBS computation. The reused component may be weight, data, or result depending on the location of the current working CBS block in the K-snake schedule.  Assume we are currently working on CBS block i and want to reuse the X component. Furthermore, assume the cache has size S bytes and follows a least-recently-used (LRU) policy. Then, we must size our CBS block such that:
 <pre>X + 2(Y + Z) ≤  S</pre> 
 The reason for the factor of 2 is as follows. When the next CBS components Y[i+1]  and Z[i+1] are first addressed, the cache entries that address them should replace those that were used for the Y[i] and Z[i]. However, upon completion of CBS block i, some of the cache entries related to X[i] will be the least recently used and will be replaced by components Y[i+1]  and Z[i+1] of block i+1. The factor of 2 allows entries for Y[i] and Z[i] to coexist with entries for X[i], Y[i+1], and Z[i+1]. By the time components Y[i+2] and Z[i+2] of block i+2 are first addressed, the entries for Y[i] and Z[i] will be the least recently used and therefore replaced. This sizing scheme is used to set block sizes mc, kc, and nc in both CAKE and Goto's algorithm.
-
-
-
-
-
-<a name=block></a>
-## Block Framework
-A **Computation Block** (CB) is a 3D rectangular prism where a point in the block represents a multiplication between two tiles. We sometimes refer to the computation block as a cube of computation, although the surfaces might not be symmetrical in size. The volume of the block represents the computation space. Each block is defined by 3 pairs of bounding surfaces, which are called components of the block. A CB's computation requires a component IO for each surface pair. Total IO for a sequence of blocks is reduced with inter-block component reuse. Having IO surfaces with different sizes is important when optimizing for surface reuse. Non-symetric IO surfaces allows for maximizing both volume of computation block and IO reuse between computation blocks. The computation space for matrix multiplication between a weight and data matrix is a CB with weight, data, and result IO surfaces pairs. A matrix multiplication block (MM block) is the corresponding computation for a matrix multiplication.
-
-A CB can be made up of many smaller CBs. There are two classes of CBs that a simulator schedule uses. The first is a **Constant-Bandwidth Shape (CBS)** block and it corresponds to a slice in the CAKE scheme. A CBS block in the MM block is a block of computation that the on-chip memory can support without further access to off-chip memory. CBS blocks are shaped to meet on-chip computing bandwidth and off-chip memory bandwidth. The second class of CB is the **Operation Block (OB)** which correspond to pieces in the CAKE scheme. An OB within a CBS block is a block of computation which a single pod can perform with minimum IO. OBs can be computed in parallel on the computing engines. OBs are sized based on the target pod size and available off-chip memory bandwidth. The OB's weight surface has one weight tile for every processing engine within a pod. 
-
-<a name=shaping></a>
-### Block Shaping
-Each block dimension is referenced by different variables. An MM block has a shape of N_mm x M_mm x K_mm and its tiles are accessed with index variables (X, Y, Z). A CBS block within the MM block has a shape of N_cbs x M_cbs x K_cbs. An operation block in the CBS block has a shape of N_ob x M_ob x K_ob and its tiles are accessed with index variables (x, y, z). 
-
-A larger block is a multiple of its nested smaller blocks. In the case that it is not, the larger block is padded with zeros. Nested blocks indices can be derived from larger block indices, e.g., x can be derived from X using the following modular arithmetic: (X % N_cbs) % N_ob. CBSs are shaped based on the total number of pods, OBs are shaped based on each pods sizing. This property ensures that for any given architecture the CBS is an exact multiple of OBs.
-
-<a name=partitioning></a>
-### Block Partitioning
-A larger CB is made up of sections of smaller nested CBs. A **section** is a set of nested smaller CBs that share data and partial components. Each section consists of one or more chunks. A **chunk** is a sequence of connected CBs in the K dimension of a section with which partial results are accumulated together. Sections and chunks are defined by their combined weight, data, and partial components.
-
-The section and chunk partitioning scheme is applicable to an MM block with nested CBS blocks. An MM block is made up of a 3D grid of nested CBS blocks that cover the computation space. An MM block is padded with zeros when the dimensions of the MM block are not a multiple of the CBS dimensions. 
-
-<a name=schedule></a>
-### Block Scheduling
-A **schedule** for a computation block is an ordered sequence of smaller computation blocks that sweep the computation space. The sequence represents the execution order of the smaller blocks. The schedule for the computation defined by an MM block is a sequence of connected CBS blocks that cover the computation space of the matrix multiplication. The schedule for the computation defined by a CBS is dependent on the size and placement of the processing arrays. A single CBS block executes on many processing arrays simultaneously.
-
-In order to maximize the use of off-chip and computational bandwidth, a K-first scheduling algorithm generates the schedule for a given MM block and an associated hardware configuration. A **k-first schedule** is a sequence of computation blocks which sweep the space of a larger computation block by traversing the K dimension first, then the M dimension and lastly the N dimension. 
-
-<!---I think the connected definition needs work, since in theory the schedule could jump around within the region and not have any penalty) --->
-The k-first order is analogs to completing connected chunks of CBS blocks, where chunks are connected if they share a data component. Each chunk is exhausted before a new one is started. All chunks within a section are exhausted before the next adjacent section is computed. A weight, data or result component is reused when adjacent blocks in the 3D rectangular prism are computed. Reuse occurs because the two blocks sharing a surface will share an IO component. Larger shared surfaces have larger IO components and therefore have more IO savings between adjacent blocks. The CBS block is shaped to have the result surface be the largest and the weight surface be smallest. The K-first schedule ensures that every pair of blocks in the scheduling order are adjacent and that the maximum number of blocks are adjacent in the result dimension and the minimum in the weight dimension. This is optimal because each CBS block performs the same amount of MACs, but the average IO cost per block will be less if the largest surface is reused.
-
-Scheduling by connecting sequential CBS blocks in the K dimension first completes CBS blocks in chunk-first order and maximizes partial result reuse. Maximizing the partial result reuse minimizes the on and off-chip communication required to shuffle results between blocks. Connecting the M dimension second allows for a small amount of data component reuse between chunks. Similarly connecting the N dimension allows for a small amount of weight component reuse between sections. A data component is larger than a weight component, so the k-first schedule prioritizes the M dimension since it decreases IO by a bigger factor.
-
-
 
 
 
