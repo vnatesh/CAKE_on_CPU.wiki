@@ -64,7 +64,7 @@ The second box of Figure 2 shows the computation of a single CBS block. CBS bloc
 
 ![f4]
 
-[f4]: http://chart.apis.google.com/chart?cht=tx&chl=IO_{A}=p\cdot{mc}\cdot{kc}\\\IO_{B}=kc\cdot{\alpha}\cdot{p}\cdot{nc}\\\IO_{total}=IO_{A}%2BIO_{B}
+[f4]: http://chart.apis.google.com/chart?cht=tx&chl=IO_{A}=p\cdot{mc}\cdot{kc}\\\IO_{B}={\alpha}\cdot{p}\cdot{mc}\cdot{kc}\\\IO_{total}=IO_{A}%2BIO_{B}
 
 
 CBSs are sized to meet on-chip computing bandwidth and off-chip memory bandwidth. Hence, when either on-chip computing bandwidth or off-chip memory bandwidth changes, we have several choices for shaping and sizing the CBS. Consider an architecture with a single computing pod of s\*s processing engines arranged in an \(s x s\) orientation. The CBS shape is (a\*s tiles) x (s tiles) x (s tiles), for some unit-less constant a > 1. The data and weight surfaces of the CBS represent the IO required for CBS computation and are defined as follows:   
