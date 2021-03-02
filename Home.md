@@ -184,6 +184,17 @@ Assume there are 3 components in the CBS block X, Y, and Z and we want to reuse 
 The reason for the factor of 2 is as follows. When the next CBS components Y[i+1]  and Z[i+1] are first addressed, the cache entries that address them should replace those that were used for the Y[i] and Z[i]. However, upon completion of CBS block i, some of the cache entries related to X[i] will be the least recently used and will be replaced by components Y[i+1]  and Z[i+1] of block i+1. The factor of 2 allows entries for Y[i] and Z[i] to coexist with entries for X[i], Y[i+1], and Z[i+1]. By the time components Y[i+2] and Z[i+2] of block i+2 are first addressed, the entries for Y[i] and Z[i] will be the least recently used and therefore replaced. This sizing scheme is used to set block sizes mc, kc, and nc in both CAKE and Goto's algorithm.
 
 
+<a name=cake.packing></a>
+## Matrix Packing
+
+Why does it minimize cache operations
+Every time you bring something to the cache, you don't bring something
+extra. Anything more will be wasted. Occupy space, cause evictions.
+Boundary are the things we are bringing in
+
+
+CAKE performs packing of row-major input matrices A, B, and C before performing MMM. At the end of the MMM, CAKE produces a packed result matrix C that must be unpacked into row-major order and returned to the user. However, if we are not careful, packing and unpacking overhead can be significant. To keep overhead small, we can use multiple cores to perform packing of different blocks of the matrix in parallel. Each block must fit into the local cache of a core and no additional data beyond that block should be brought in. Otherwise, data written to a block by core A could invalidate the cache lines of the current core, leading to evictions.  if  more will be wasted. Occupy space, cause evictions.
+Boundary are the things we are bringing in
 
 <a name=installation></a>
 ## Installation
