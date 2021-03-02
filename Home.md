@@ -74,6 +74,9 @@ Given the compute time and total IO, the memory bandwidth required to compute a 
 
 ![f6]
 
+The required DRAM bandwidth for CAKE is at most 2\*mr\*nr (alpha = 1). Thus, the required bandwidth for Goto's algorithm is at least a factor of p/2 greater than that of CAKE. 
+
+ 
 [f4]: http://chart.apis.google.com/chart?cht=tx&chl=IO_{A}=p\cdot{mc}\cdot{kc}\\\IO_{B}={\alpha}\cdot{p}\cdot{mc}\cdot{kc}\\\IO_{total}=IO_{A}%2BIO_{B}
 [f5]: http://chart.apis.google.com/chart?cht=tx&chl=t_{comp}=\frac{mc\cdot{kc}\cdot{nc}}{mr\cdot{kc}\cdot{nr}}=\frac{mc\cdot{nc}}{mr\cdot{nr}}
 [f6]: http://chart.apis.google.com/chart?cht=tx&chl=bw_{cake}=\frac{IO_{total}}{t_{comp}}=\frac{p\cdot{mc}\cdot{kc}(1%2B\alpha)}{{{mc}\cdot{nc}}}\cdot{mr}\cdot{nr}\\\bw_{cake}=\frac{1%2B\alpha}{\alpha}\cdot{mr\cdot{nr}}
