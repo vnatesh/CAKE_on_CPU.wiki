@@ -124,7 +124,7 @@ In this section, we go over two examples of using CAKE gemm, namely the C/C++ AP
 <a name=usage.C></a>
 ### C/C++ API
 
-Below is an example of using CAKE to multiple 2 16x16 random single-precision float matrices. This example can also be found in the ```examples``` directory
+Below is an example of using CAKE to multiple 2 16x16 random double-precision float matrices. This example can also be found in the ```examples``` directory
 
 ```cpp
 #include "cake.h"
