@@ -76,7 +76,7 @@ Given the compute time and total IO, the memory bandwidth required to compute a 
 
 [f4]: http://chart.apis.google.com/chart?cht=tx&chl=IO_{A}=p\cdot{mc}\cdot{kc}\\\IO_{B}={\alpha}\cdot{p}\cdot{mc}\cdot{kc}\\\IO_{total}=IO_{A}%2BIO_{B}
 [f5]: http://chart.apis.google.com/chart?cht=tx&chl=t_{comp}=\frac{mc\cdot{kc}\cdot{nc}}{mr\cdot{kc}\cdot{nr}}=\frac{mc\cdot{nc}}{mr\cdot{nr}}
-[f6]: http://chart.apis.google.com/chart?cht=tx&chl=bw_{cake}=\frac{IO_{total}}{t_{comp}}=\frac{p\cdot{mc}\cdot{kc}(1%2B\alpha)}{{\alpha}}\cdot{p}\cdot{mc}\cdot{mc}\\\\quad=\frac{1%2B\alpha}{\alpha}\cdot{mr\cdot{nr}}
+[f6]: http://chart.apis.google.com/chart?cht=tx&chl=bw_{cake}=\frac{IO_{total}}{t_{comp}}=\frac{p\cdot{mc}\cdot{kc}(1%2B\alpha)}{{\alpha}}\cdot{p}\cdot{mc}\cdot{mc}\\\\  =\frac{1%2B\alpha}{\alpha}\cdot{mr\cdot{nr}}
 
 
 
