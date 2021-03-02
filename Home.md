@@ -62,6 +62,8 @@ Figure 2 shows each loop of the CAKE algorithm for MMM. The final 3 boxes of the
 
 The second box of Figure 2 shows the computation of a single CBS block. CBS blocks are shaped such that we can make use of increased computing power without requiring a comparable increase in DRAM bandwidth. Specifically, when increasing the number of cores by a factor of x, we grow the CBS block in the M and N dimensions by a factor of x. Assume we have p cores. Each core stores an mc x kc block of A in its L2 cache. Meanwhile, a kc x nc block of B is streamed from the L3 cache to each core similar to Goto's algorithm. The p mc x nc result blocks produced by each core are reused in the L3 cache for the next CBS computation. As mentioned earlier, the total IO for a single CBS block is made up of A and B components:
 
+![f4]
+
 [f4]: http://chart.apis.google.com/chart?cht=tx&chl=IO_{A}=p\cdot{mc}\cdot{kc}\\\IO_{B}=kc\cdot{\alpha}\cdot{p}\cdot{nc}\\\IO_{total}=IO_{A}%2BIO_{B}
 
 
