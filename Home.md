@@ -56,6 +56,10 @@ Note that by the analysis above, if we wish to increase the number of cores by a
 <img  src="https://github.com/vnatesh/CAKE_on_CPU/blob/main/images/cake_cpu.png" width="350">
 </p>
 
+
+<a name=cake.CBS></a>
+### Constant-bandwidth Shape Blocks
+
 CAKE employs a novel scheduling method based on partitioning the MMM computation into constant-bandwidth shape (CBS) blocks. CBS blocks provide a means of making increased use of available computing power without requiring a comparable increase in I/O bandwidth with external DRAM. A CBS block is a 3D rectangular prism where a point in the block volume represents a single MAC operation in the MMM computation space. The CBS block is defined by three perpendicular bounding surfaces, each representing a 2D block of input A, input B, or partial result C. The combined area of these three surfaces is the total IO required for the CBS computation. We hereby refer to the A, B, and C surfaces as IO components.
 
 Figure 2 shows each loop of the CAKE algorithm for MMM. The final 3 boxes of the figure are identical to that of Goto's algorithm. However, the major difference is the scheduling of blocks shown in the first 2 boxes. The first box shows that computing a result block of C entails accumulating multiple CBS computations in the K dimension. Notably, each CBS block in the K dimension reuses the same partial result component. This allows us to reuse the partial result component C multiple times in local memory, while retrieving only the A and B components from DRAM for each CBS computation. We compute the remaining result blocks in the M then N dimensions by applying the K-first CBS computation schedule to each block. 
@@ -81,112 +85,6 @@ The required DRAM bandwidth for CAKE is at most 2\*mr\*nr (alpha = 1). Thus, the
 [f5]: http://chart.apis.google.com/chart?cht=tx&chl=t_{comp}=\frac{mc\cdot{kc}\cdot{nc}}{mr\cdot{kc}\cdot{nr}}=\frac{mc\cdot{nc}}{mr\cdot{nr}}
 [f6]: http://chart.apis.google.com/chart?cht=tx&chl=bw_{cake}=\frac{IO_{total}}{t_{comp}}=\frac{p\cdot{mc}\cdot{kc}(1%2B\alpha)}{{{mc}\cdot{nc}}}\cdot{mr}\cdot{nr}\\\bw_{cake}=\frac{1%2B\alpha}{\alpha}\cdot{mr\cdot{nr}}
 
-
-
-CBSs are sized to meet on-chip computing bandwidth and off-chip memory bandwidth. Hence, when either on-chip computing bandwidth or off-chip memory bandwidth changes, we have several choices for shaping and sizing the CBS. Consider an architecture with a single computing pod of s\*s processing engines arranged in an \(s x s\) orientation. The CBS shape is (a\*s tiles) x (s tiles) x (s tiles), for some unit-less constant a > 1. The data and weight surfaces of the CBS represent the IO required for CBS computation and are defined as follows:   
-
-<pre>IO<sub>data</sub> = s*a*s = a*s<sup>2</sup> tiles, for some a > 1 
-
-IO<sub>weight</sub> = s*s = s<sup>2</sup> tiles </pre>  
-
-Since each of the s\*s processing engines in the pod runs in parallel, the compute time for the CBS is the number of cycles a single processing engine takes to multiply a\*s data tiles with a weight tile. Assuming PEs can perform tile multiplication with a throughput of 1 tile/cycle and communication cost is zero, the number of cycles to compute the CBS is:
-
-<pre>COMP_t = a* (s tiles) * (1 cycle/tile) 
-      = a*s cycles </pre> 
-
-The on-chip memory bandwidth required can be computed as:
-
-<pre>BW<sub>on_chip</sub> = (IO<sub>data</sub> + IO<sub>weight</sub>) / COMP_t 
-            = (a*s<sup>2</sup> + s<sup>2</sup>) / a*s  
-            = [(a + 1)/a]*s tiles/cycle </pre>
-
-
-Note that the required on-chip memory bandwidth for data tiles is IO<sub>data</sub> / COMP_t = s tiles/cycle. Meanwhile, the on-chip memory bandwidth for weight tiles is IO<sub>weight</sub> / COMP_t = s/a tiles/cycle. When a is large, data bandwidth requirements take a larger share of total on-chip bw requirements. We parametrize off-chip memory bandwidth in terms of on-chip data bandwidth s tiles/cycle and a unitless constant R > 1. In order to complete the CBS computation, the off-chip memory bandwidth must be greater than s to accommodate both data and weight IO. R then represents the factor by which to increase off-chip memory bw above the baseline on-chip data bw requirement of s tiles/cycle. 
-
-<pre>BW_off_chip = R*s tiles/cycle</pre>
-
-To have BW<sub>on_chip</sub> ≤ BW_off_chip, we need a ≥ 1/\(R \- 1\). In addition, since a > 1, we need 1 < R ≤ 2. The required on-chip memory size is: 
-
-<pre>SZ<sub>on_chip</sub> ≥ a*s<sup>2</sup> + s<sup>2</sup> 
-            = (a + 1)*s<sup>2</sup> </pre>
-
-When we increase the number of computing pods by a factor of p, we have several options for increasing the on-chip memory size to accommodate increased compute capacity. Assume we increase on-chip memory by increasing the CBS size in the N and M dimensions. Our CBS now has a shape p*a*s x p*s x s. We can compute the IO, compute time, and bandwidth and memory sizing requirements as follows:
-
-<pre>IO<sub>data</sub> = s*p*a*s = p*a*s<sup>2</sup>, for some a > 1 
-
-IO<sub>weight</sub> = p*s*s = p*s<sup>2</sup> 
-
-COMP_t = p*a*s
- 
-BW<sub>on_chip</sub> = (IO<sub>data</sub> + IO<sub>weight</sub>) / COMP_t 
-           = (p*a*s<sup>2</sup> + p*s<sup>2</sup>) / p*a*s 
-           = [(a + 1)/a]*s</pre>  
-
-Note that the on-chip memory bandwidth requirement for p pods is the same as the single-pod case. To have BW<sub>on_chip</sub> ≤ BW_off_chip, we need a ≥ 1/\(R \- 1\). By this analysis, when we increase compute capacity by a factor of p, the on-chip memory bandwidth required can be kept constant as long as we increase the CBS size in the N and M dimensions by a factor of p. Thus, the required on-chip memory size also increases by a factor of p: 
-
-<pre>SZ<sub>on_chip</sub> ≥ p*a*s<sup>2</sup> + p*s<sup>2</sup> 
-           = p*(a + 1)*s<sup>2</sup> </pre> 
- 
-Increasing the CBS p-fold in the M and N dimensions when compute capacity increases p-fold allows us to achieve high processor utilization while keeping bandwidth requirements constant. However, if the off-chip bandwidth available changes, the on-chip memory size required for high processor utilization also changes. Let the total number of PEs used in the architecture be denoted by the variable C. Assume that C ≤ p\*s<sup>2</sup> i.e. it is bounded by the total number of PEs available. The on-chip memory size requirement can be expressed as follows:
-
-<pre>SZ<sub>on_chip</sub> ≥ C * (a + 1) 
-           = C * [R / (R-1)]
- =>    <b> C ≤  [(R-1) / R] * SZ<sub>on_chip</sub> </b>       
-</pre> 
-
-Figure 1 displays the tradeoff between off-chip bandwidth and on-chip memory size given an architecture of 64 PEs we want to utilize. 
-
-<p align = "center">
-<img  src="https://github.com/vnatesh/maestro/blob/master/images/sr_sz_vs_dram_bw.png" width="400">
-</p>
-
-Figure 1 shows that when off-chip memory bandwidth available is decreased beyond a certain point, the amount of on-chip memory required to effectively utilize all the processing engines increases much faster. When R = 2, the on-chip memory size is 128 tiles. When R is decreased by 67% to 1.333, the on-chip memory size doubles to 256 tiles. However, when R is decreased only slightly more from 1.333 to 1.143, on-chip memory size increases by a factor of 4 to 512 tiles. Thus, one should increase off-chip memory bandwidth by increasing R to keep on-chip memory cost low while fully utilizing all processing engines. In practice, high off-chip memory bandwidth can be achieved by vertically stacking memory and logic and using high-bandwidth through-silicon vias (TSV) for data movement between processing and memory. The CBS simulator allows one to vary off-chip memory bandwidth to explore such architectural decisions.
-
-For a fixed number of processing elements C, the choice of the pod size s does not affect the on-chip memory size for weight and data components or the size of the H-tree. 
-
-<pre>IO<sub>data</sub> = p*a*s<sup>2</sup>
-     = a*C tiles
-
-IO<sub>weight</sub> = p*s<sup>2</sup>
-    = C tiles</pre> 
-
-However, the choice of s does affect the size of the partial result component of the CBS. Since partial results are buffered and accumulated in the ABs, the value of s affects the on-chip AB buffer size (IO<sub>partial</sub>).
-
-<pre>IO<sub>partial</sub> = p*s*p*a*s 	  
-     = p*a*C         
-     = a * (C<sup>2</sup> / s<sup>2</sup>) tiles</pre> 
-
-The partial result component is the largest IO surface of the CBS. When s = 1, the required AB buffer size is at a maximum and takes up a majority of the total on-chip memory. On-chip memory is expensive and large AB buffers may not be feasible. However, a partial result tile need only be accumulated with another partial result tile within an AB exactly once per CBS. We can reduce the buffer size to a single tile for each AB in the following way. Each partial result can be accumulated at an AB and then sent to SRAM memory for buffering instead of being buffered at the ABs. These partials can be cycled back and forth between SRAM and AB buffer for accumulation with partial results of the subsequent CBSs in the K dimension of the MM computation. However, reducing the AB buffer size increases the on-chip bandwidth requirement as the total IO increases due to partial result tiles being shuffled back and forth across the H-tree.
-
-<pre>Total_IO = IO<sub>weight</sub> + IO<sub>data</sub> + IO<sub>partial</sub>
-        = 2*(C + a*C) + a*(C<sup>2</sup> / s<sup>2</sup>) tiles
-
-COMP_t = p*a*s
-
-BW<sub>on_chip</sub> = Total_IO / COMP_t 
-         = 2*(C + a*C) + a*(C<sup>2</sup> / s<sup>2</sup>) / p*a*s 
-         = 2*R*s + C/s
-         = 2*BW<sub>off_chip</sub> + C/s tiles/cycle</pre>
-
-
-With partial cycling, the required on-chip bandwidth is a sum of the required off-chip bandwidth and an extra C/s term. We can keep the AB buffer memory size low if we make s large. The maximum value of s = sqrt(C), corresponding to a single pod using all C processing elements, will minimize the on-chip memory cost and extra bandwidth required for partial result IO. However, it may not be possible to increase s beyond a certain point. Suppose C = 64 and a fixed off-chip bandwidth of 6 tiles/cycle is available to the user. If R ranges from  1 < R ≤ 2, then s ranges from 3 ≤ s < 6. Although we can organize 64 PEs with s = 8 as a single 8x8 pod, the required off-chip bandwidth of R*8 tiles/cycle is greater than the 6 tiles/cycle available. In addition, if we had used s = 6, the value of R required would be near 1, causing the required on-chip memory to grow significantly. These tradeoffs are captured in the inequalities below:
-
-<pre>
-         a ≤ 1/(R-1)
-         SZ<sub>on_chip</sub> ≥ C + a*C + a*(C<sup>2</sup> / s<sup>2</sup>) tiles 
-         BW<sub>off_chip</sub> ≥ R*s tiles/cycle
-         BW<sub>on_chip</sub> ≥ 2*BW<sub>off_chip</sub> + C/s tiles/cycle
-</pre>
-
-
-
-
-
-
-
-
-<a name=cake.CBS></a>
-### Constant-bandwidth Shape Blocks
 
 
 <a name=cake.Block></a>
